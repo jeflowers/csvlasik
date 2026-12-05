@@ -32,12 +32,13 @@
 - **DB permission tightening (applied in two rounds, not yet published/deployed):** signed-in non-admin patients can read policy text/sections/version history and insert their own acknowledgments; anonymous acknowledgment reads scoped to own visitor ID/account; policy text tables read-only except DB owner; acknowledgments insert + read-own only, admins read-all; edit/delete permissions and broad admin rules removed. Trade-off: admins must edit policy text / delete acknowledgments directly in the DB dashboard.
 - Older acknowledgment records without a visitor ID are visible to admins only.
 - **Known weak spot (flagged, unresolved):** DB doesn't validate that an inserted acknowledgment's visitor ID belongs to the saving person; fix was offered as a next step.
-- **Admin accounts (verified, unchanged):** three admin logins exist — admin@csvlasik.com (super admin), jeflowers@gmail.com (super admin), admin2@csvlasik.com (view-only). No @atelierlasik.com login exists yet.
-- **Super admin identity:** user states the Google Workspace super admin is aladmin@atelierlasik.com. Google Workspace admin rights do not grant site admin access. Pending user decisions before any change: (1) create new login vs. migrate admin@csvlasik.com; (2) fate of old logins; (3) whether login placeholder/Settings example text should show aladmin@; (4) whether outgoing email sender should be aladmin@ (requires Google app password). Settings screen is display-only (doesn't save); outgoing email currently uses a stored Gmail sign-in whose address isn't visible; no emails sent/queued yet.
+- **Admin accounts:** three admin logins exist — admin@csvlasik.com (super admin), jeflowers@gmail.com (super admin), admin2@csvlasik.com (view-only).
+- **Super admin identity decision (resolved):** create a new login for aladmin@atelierlasik.com with super admin role while keeping all existing logins active. Not created yet — user was directed to use the admin User Manager (Add User, email + password with 8+ chars incl. upper/lower/digit, role Super admin, Active; email auto-confirmed, no confirmation email needed). Assistant will verify role and that other logins are unaffected after user saves. Google Workspace admin rights do not grant site admin access.
+- Settings screen is display-only (doesn't save); outgoing email currently uses a stored Gmail sign-in whose address isn't visible; no emails sent/queued yet.
 
 ## Open questions & assumptions
 
-- Pending admin-setup decisions (options 1–4 above) awaiting user answers.
+- Still open after the new-login decision: (1) should the login page's example email / Settings default admin email change to aladmin@atelierlasik.com; (2) should aladmin@ be the outgoing email sender (requires a Google app password for that account).
 - Is the public website domain changing along with the email domain?
 - Are legacy ClearSight addresses still live in admin content or Supabase email templates?
 - Should the internal repo name (still "csvlasik") be renamed?
@@ -53,3 +54,4 @@
 - Database rules/settings and a full code pass not yet fully reviewed (privacy tables now tightened).
 - Version history section implemented but not visually verified on screen; test suite has 41 pre-existing failures (unchanged by this work).
 - Future policy versions each need a translated change summary added per language.
+- New aladmin@ login pending creation via User Manager; needs verification (super admin role, existing logins unaffected) once saved.
