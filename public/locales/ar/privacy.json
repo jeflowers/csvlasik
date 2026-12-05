@@ -6,92 +6,104 @@
     "baseVersion": "1.0"
   },
   "meta": {
-    "title": "Privacy Policy - Atelier Vision Center [ar]",
-    "lastUpdated": "November 16, 2025",
-    "effectiveDate": "November 16, 2025",
+    "title": "سياسة الخصوصية - Atelier Vision Center",
+    "lastUpdated": "16 نوفمبر 2025",
+    "effectiveDate": "16 نوفمبر 2025",
     "version": "1.0"
   },
-  "translationNotice": "This privacy policy has been automatically translated from English. For the most accurate information, please refer to the English version. Professional translation in progress.",
+  "ui": {
+    "loading": "جارٍ تحميل سياسة الخصوصية...",
+    "version": "الإصدار {{version}}",
+    "effective": "سارية اعتباراً من {{date}}",
+    "lastUpdated": "آخر تحديث: {{date}}",
+    "downloadPdf": "تنزيل PDF",
+    "acknowledge": "الإقرار بالسياسة",
+    "acknowledgeThanks": "شكراً لإقرارك بسياسة الخصوصية الخاصة بنا.",
+    "privacyMattersTitle": "خصوصيتك تهمنا",
+    "privacyMattersBody": "تتوافق سياسة الخصوصية هذه مع HIPAA وGDPR وCCPA وغيرها من قوانين الخصوصية المعمول بها. نحن ملتزمون بحماية معلوماتك الشخصية والصحية وفق أعلى معايير الأمان والسرية.",
+    "questionsContact": "للاستفسارات حول سياسة الخصوصية هذه، يرجى التواصل مع مسؤول الخصوصية لدينا على"
+  },
+  "translationNotice": "تمت ترجمة سياسة الخصوصية هذه آلياً من اللغة الإنجليزية. للحصول على أدق المعلومات، يرجى الرجوع إلى النسخة الإنجليزية. الترجمة المهنية قيد الإعداد.",
   "tableOfContents": {
-    "title": "Table of Contents",
+    "title": "جدول المحتويات",
     "items": [
-      "Information We Collect",
-      "How We Use Your Information",
-      "Legal Basis for Processing",
-      "Sharing Your Information",
-      "Data Retention",
-      "Your Privacy Rights",
-      "Cookies and Tracking",
-      "Data Security",
-      "Children's Privacy",
-      "International Transfers",
-      "HIPAA Compliance",
-      "California Rights (CCPA)",
-      "Policy Changes",
-      "Contact Us"
+      "المعلومات التي نجمعها",
+      "كيف نستخدم معلوماتك",
+      "الأساس القانوني للمعالجة",
+      "مشاركة معلوماتك",
+      "الاحتفاظ بالبيانات",
+      "حقوق الخصوصية الخاصة بك",
+      "ملفات تعريف الارتباط والتتبع",
+      "أمن البيانات",
+      "خصوصية الأطفال",
+      "عمليات النقل الدولية",
+      "الامتثال لـ HIPAA",
+      "حقوق سكان كاليفورنيا (CCPA)",
+      "التغييرات على السياسة",
+      "اتصل بنا"
     ]
   },
-  "introduction": "Welcome to Atelier Vision Center. We are committed to protecting your privacy and ensuring the security of your personal health information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or use our services.",
-  "agreement": "By using our website or services, you agree to the collection and use of information in accordance with this policy.",
+  "introduction": "مرحباً بكم في Atelier Vision Center. نحن ملتزمون بحماية خصوصيتك وضمان أمن معلوماتك الصحية الشخصية. توضح سياسة الخصوصية هذه كيفية جمع معلوماتك واستخدامها والإفصاح عنها وحمايتها عند زيارتك لموقعنا الإلكتروني أو استخدامك لخدماتنا.",
+  "agreement": "باستخدامك لموقعنا الإلكتروني أو خدماتنا، فإنك توافق على جمع المعلومات واستخدامها وفقاً لهذه السياسة.",
   "sections": {
     "collection": {
-      "title": "1. Information We Collect",
-      "personal": "We collect: identification (name, DOB, gender), contact information (address, email, phone), health information (medical history, prescriptions, insurance), financial information, technical data (IP address, browser), and usage data.",
-      "phi": "As a healthcare provider, we collect Protected Health Information (PHI) including medical records, test results, treatment plans, insurance details, and care communications."
+      "title": "1. المعلومات التي نجمعها",
+      "personal": "نجمع: بيانات الهوية (الاسم، تاريخ الميلاد، الجنس)، ومعلومات الاتصال (العنوان، البريد الإلكتروني، الهاتف)، والمعلومات الصحية (التاريخ الطبي، الوصفات الطبية، التأمين)، والمعلومات المالية، والبيانات التقنية (عنوان IP، المتصفح)، وبيانات الاستخدام.",
+      "phi": "بصفتنا مقدّم رعاية صحية، نجمع المعلومات الصحية المحمية (PHI)، بما في ذلك السجلات الطبية ونتائج الفحوصات وخطط العلاج وتفاصيل التأمين والمراسلات المتعلقة بالرعاية."
     },
     "usage": {
-      "title": "2. How We Use Your Information",
-      "purposes": "Healthcare services (appointments, treatment, records), website improvement, marketing communications (with consent), and legal compliance."
+      "title": "2. كيف نستخدم معلوماتك",
+      "purposes": "خدمات الرعاية الصحية (المواعيد، العلاج، السجلات)، وتحسين الموقع الإلكتروني، والاتصالات التسويقية (بموافقتك)، والامتثال للمتطلبات القانونية."
     },
     "legalBasis": {
-      "title": "3. Legal Basis (GDPR)",
-      "bases": "We process data based on: Consent, Contract fulfillment, Legal obligations (HIPAA), Legitimate interests, and Vital interests (emergencies)."
+      "title": "3. الأساس القانوني (GDPR)",
+      "bases": "نعالج البيانات استناداً إلى: الموافقة، وتنفيذ العقد، والالتزامات القانونية (HIPAA)، والمصالح المشروعة، والمصالح الحيوية (حالات الطوارئ)."
     },
     "sharing": {
-      "title": "4. Sharing Your Information",
-      "parties": "We share with healthcare providers, service providers, and as legally required. We DO NOT sell your information."
+      "title": "4. مشاركة معلوماتك",
+      "parties": "نشارك المعلومات مع مقدّمي الرعاية الصحية ومقدّمي الخدمات، وحسب ما يقتضيه القانون. نحن لا نبيع معلوماتك."
     },
     "retention": {
-      "title": "5. Data Retention",
-      "periods": "Medical records: 7+ years. Financial: 7 years. Marketing consent: Until withdrawn. Analytics: 26 months. Logs: 90 days."
+      "title": "5. الاحتفاظ بالبيانات",
+      "periods": "السجلات الطبية: 7 سنوات أو أكثر. المعلومات المالية: 7 سنوات. الموافقة على التسويق: حتى سحبها. بيانات التحليلات: 26 شهراً. سجلات النظام: 90 يوماً."
     },
     "rights": {
-      "title": "6. Your Privacy Rights",
-      "list": "Access, Correction, Deletion, Restriction, Portability, Withdraw Consent, HIPAA rights to medical records and accounting of disclosures."
+      "title": "6. حقوق الخصوصية الخاصة بك",
+      "list": "الاطلاع، والتصحيح، والحذف، وتقييد المعالجة، ونقل البيانات، وسحب الموافقة، وحقوق HIPAA في الوصول إلى السجلات الطبية والحصول على بيان بالإفصاحات."
     },
     "cookies": {
-      "title": "7. Cookies",
-      "types": "Necessary (required), Analytics (optional), Marketing (optional), Functional (optional). Manage via our Cookie Center."
+      "title": "7. ملفات تعريف الارتباط",
+      "types": "ضرورية (مطلوبة)، وتحليلية (اختيارية)، وتسويقية (اختيارية)، ووظيفية (اختيارية). يمكنك إدارتها من خلال مركز ملفات تعريف الارتباط لدينا."
     },
     "security": {
-      "title": "8. Data Security",
-      "measures": "256-bit encryption, firewalls, audits, multi-factor auth, HIPAA compliance, physical security, staff training."
+      "title": "8. أمن البيانات",
+      "measures": "تشفير بقوة 256 بت، وجدران حماية، وعمليات تدقيق، ومصادقة متعددة العوامل، والامتثال لـ HIPAA، والأمن المادي، وتدريب الموظفين."
     },
     "children": {
-      "title": "9. Children's Privacy",
-      "policy": "Not directed to under 13. Parental consent required for minors under 18."
+      "title": "9. خصوصية الأطفال",
+      "policy": "خدماتنا غير موجّهة للأطفال دون سن 13 عاماً. تُشترط موافقة الوالدين للقاصرين دون سن 18 عاماً."
     },
     "international": {
-      "title": "10. International Transfers",
-      "info": "Data may be transferred to US. We use Standard Contractual Clauses (SCCs) and ensure adequate safeguards."
+      "title": "10. عمليات النقل الدولية",
+      "info": "قد يتم نقل البيانات إلى الولايات المتحدة. نستخدم البنود التعاقدية القياسية (SCCs) ونضمن توفير ضمانات حماية كافية."
     },
     "hipaa": {
-      "title": "11. HIPAA Compliance",
-      "compliance": "We comply with HIPAA Privacy and Security Rules. Full Notice of Privacy Practices available at office and website."
+      "title": "11. الامتثال لـ HIPAA",
+      "compliance": "نلتزم بقواعد الخصوصية والأمان الخاصة بـ HIPAA. يتوفر الإشعار الكامل بممارسات الخصوصية في العيادة وعلى موقعنا الإلكتروني."
     },
     "ccpa": {
-      "title": "12. California Rights (CCPA)",
-      "rights": "Right to Know, Delete, Opt-Out (we don't sell data), Non-Discrimination. Contact privacy@atelierlasik.com"
+      "title": "12. حقوق سكان كاليفورنيا (CCPA)",
+      "rights": "الحق في المعرفة، والحذف، وإلغاء الاشتراك في البيع (نحن لا نبيع البيانات)، وعدم التمييز. للتواصل: privacy@atelierlasik.com"
     },
     "changes": {
-      "title": "13. Policy Changes",
-      "notification": "We'll notify via website, email, and consent updates. Continued use = acceptance."
+      "title": "13. التغييرات على السياسة",
+      "notification": "سنُعلمك بأي تغييرات عبر الموقع الإلكتروني والبريد الإلكتروني وتحديثات الموافقة. استمرارك في الاستخدام يُعدّ قبولاً لها."
     },
     "contact": {
-      "title": "14. Contact Us",
+      "title": "14. اتصل بنا",
       "privacyOfficer": "privacy@atelierlasik.com",
       "dpo": "dpo@atelierlasik.com",
-      "hhs": "HHS Office for Civil Rights: 1-877-696-6775, www.hhs.gov/ocr/privacy"
+      "hhs": "مكتب الحقوق المدنية التابع لـ HHS: 1-877-696-6775، www.hhs.gov/ocr/privacy"
     }
   }
 }
