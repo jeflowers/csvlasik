@@ -16,7 +16,7 @@
 
 - JSX + Tailwind classes, React hooks, lucide-react icons throughout (see `.bolt/prompt` for global design instructions).
 - Privacy pages support RTL layout for Arabic; email addresses and phone numbers stay LTR within RTL text.
-- Footer, contact page, and legal pages consistently display contact emails at @atelierlasik.com.
+- Contact emails consistently display at @atelierlasik.com across footer, contact, and legal pages.
 - Two main privacy policy page variants (both language-aware): the detailed page (language-switching, DB-backed if available) and a shorter page. Version numbers and email addresses intentionally remain untranslated in localized versions.
 - Hebrew privacy policy verified key-for-key parity with Arabic: all 14 sections, contents list, localized dates, labels/buttons, translation notice, contact details.
 - One orphaned third privacy page (nothing links to it) still has English wording and was not translated.
@@ -24,6 +24,9 @@
 ## Decisions, constraints & rationale
 
 - Hebrew privacy policy already matched the Arabic version — no translation changes were needed; only version number and emails intentionally stay identical to English.
+- Supabase DB verified reachable (no manual reconnect needed): policy wording and policy sections tables are completely empty — translation files are the sole source of policy text in all languages; nothing in the DB overrides them.
+- DB stores only policy metadata: version "1.0", effective 17 November 2025 (displayed localized at top of page) plus acknowledgment records (who accepted which version).
+- If policy wording is ever added to the DB, Arabic and Hebrew wording must be added too, or those pages would fall back to English.
 
 ## Open questions & assumptions
 
@@ -33,7 +36,6 @@
 - Should the internal repo name (still "csvlasik") be renamed?
 - Should the unused orphaned English privacy page be removed or translated? (Raised with user, awaiting decision.)
 - Should machine-translated legal text (Arabic, Hebrew) be reviewed by a native speaker before being treated as legally authoritative?
-- Does the database contain its own Hebrew/Arabic privacy policy content that would override the translation files? (Unverifiable until Supabase is reconnected from the Bolt panel.)
 
 ### Outstanding technical debt (unresolved)
 - F1–F8 must be deployed to the database service to take effect.
