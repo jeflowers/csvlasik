@@ -384,7 +384,10 @@
     "passwordMismatch": "Passwords do not match.",
     "enterEmail": "Please enter your email address.",
     "minCharsPlaceholder": "Min. 8 characters",
-    "reenterPassword": "Re-enter password"
+    "reenterPassword": "Re-enter password",
+    "orDivider": "or",
+    "continueWithGoogle": "Continue with Google",
+    "redirecting": "Redirecting to Google…"
   },
   "submissionDetails": {
     "dob": "DOB",
@@ -440,7 +443,10 @@
     "sending": "Sending...",
     "resend": "Resend confirmation email",
     "backToSignIn": "Back to sign in",
-    "emailNotConfirmed": "Please confirm your email address first. Check your inbox for the confirmation link."
+    "emailNotConfirmed": "Please confirm your email address first. Check your inbox for the confirmation link.",
+    "orDivider": "or",
+    "continueWithGoogle": "Continue with Google",
+    "redirecting": "Redirecting to Google…"
   },
   "calendar": {
     "selectDate": "Select an Appointment Date",

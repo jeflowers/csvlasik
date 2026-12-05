@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
 import { LogIn, UserPlus, Lock, MailCheck } from 'lucide-react';
+import { GoogleSignInButton } from '../auth/GoogleSignInButton';
 
 interface BookingAuthGateProps {
   login: (email: string, password: string) => Promise<boolean>;
@@ -10,6 +11,7 @@ interface BookingAuthGateProps {
   pendingConfirmationEmail?: string | null;
   resendConfirmation?: () => Promise<boolean>;
   clearPendingConfirmation?: () => void;
+  loginWithGoogle?: () => Promise<boolean>;
 }
 
 export const BookingAuthGate: React.FC<BookingAuthGateProps> = ({
@@ -19,6 +21,7 @@ export const BookingAuthGate: React.FC<BookingAuthGateProps> = ({
   pendingConfirmationEmail,
   resendConfirmation,
   clearPendingConfirmation,
+  loginWithGoogle,
 }) => {
   const { t } = useTranslation('patientForms');
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -196,6 +199,15 @@ export const BookingAuthGate: React.FC<BookingAuthGateProps> = ({
               : t('bookingGate.createContinue')}
         </button>
       </form>
+
+      {loginWithGoogle && (
+        <GoogleSignInButton
+          onClick={loginWithGoogle}
+          label={t('bookingGate.continueWithGoogle')}
+          redirectingLabel={t('bookingGate.redirecting')}
+          dividerLabel={t('bookingGate.orDivider')}
+        />
+      )}
 
       <p className="text-center text-sm text-gray-500 mt-6">
         {t('bookingGate.forgotPassword')}{' '}

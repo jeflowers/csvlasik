@@ -378,7 +378,10 @@
     "passwordMismatch": "Mật khẩu không khớp.",
     "enterEmail": "Vui lòng nhập địa chỉ email của bạn.",
     "minCharsPlaceholder": "Tối thiểu 8 ký tự",
-    "reenterPassword": "Nhập lại mật khẩu"
+    "reenterPassword": "Nhập lại mật khẩu",
+    "orDivider": "hoặc",
+    "continueWithGoogle": "Tiếp tục với Google",
+    "redirecting": "Đang chuyển đến Google…"
   },
   "submissionDetails": {
     "dob": "Ngày sinh",
@@ -434,7 +437,10 @@
     "sending": "Đang gửi...",
     "resend": "Gửi lại email xác nhận",
     "backToSignIn": "Quay lại đăng nhập",
-    "emailNotConfirmed": "Vui lòng xác nhận địa chỉ email của bạn trước. Hãy kiểm tra hộp thư đến để tìm liên kết xác nhận."
+    "emailNotConfirmed": "Vui lòng xác nhận địa chỉ email của bạn trước. Hãy kiểm tra hộp thư đến để tìm liên kết xác nhận.",
+    "orDivider": "hoặc",
+    "continueWithGoogle": "Tiếp tục với Google",
+    "redirecting": "Đang chuyển đến Google…"
   },
   "calendar": {
     "selectDate": "Chọn ngày hẹn",

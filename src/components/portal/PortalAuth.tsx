@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff, Shield, ArrowLeft, Loader2, MailCheck } from 'lucide-react';
 import { usePatient } from '../../hooks/usePatient';
 import { resetPatientPassword } from '../../services/patientAuthService';
+import { GoogleSignInButton } from '../auth/GoogleSignInButton';
 
 type AuthView = 'login' | 'register' | 'forgot-password';
 
 const PortalAuth: React.FC = () => {
-  const { login, register, loading, error, pendingConfirmationEmail, resendConfirmation, clearPendingConfirmation } = usePatient();
+  const { login, register, loginWithGoogle, loading, error, pendingConfirmationEmail, resendConfirmation, clearPendingConfirmation } = usePatient();
   const { t, ready } = useTranslation('patientForms');
   const [view, setView] = useState<AuthView>('login');
   const [showPassword, setShowPassword] = useState(false);
@@ -237,6 +238,13 @@ const PortalAuth: React.FC = () => {
                 </button>
               </form>
 
+              <GoogleSignInButton
+                onClick={loginWithGoogle}
+                label={t('auth.continueWithGoogle')}
+                redirectingLabel={t('auth.redirecting')}
+                dividerLabel={t('auth.orDivider')}
+              />
+
               <p className="text-center text-sm text-gray-500 mt-6">
                 {t('auth.noAccount')}{' '}
                 <button onClick={() => switchView('register')} className="text-champagne hover:text-bullion font-medium">
@@ -349,6 +357,13 @@ const PortalAuth: React.FC = () => {
                   {loading ? t('auth.creatingAccount') : t('auth.signUp')}
                 </button>
               </form>
+
+              <GoogleSignInButton
+                onClick={loginWithGoogle}
+                label={t('auth.continueWithGoogle')}
+                redirectingLabel={t('auth.redirecting')}
+                dividerLabel={t('auth.orDivider')}
+              />
 
               <p className="text-center text-sm text-gray-500 mt-6">
                 {t('auth.haveAccount')}{' '}

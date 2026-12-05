@@ -51,6 +51,7 @@ export const AppointmentCalendar: React.FC = () => {
     pendingConfirmationEmail,
     resendConfirmation,
     clearPendingConfirmation,
+    loginWithGoogle,
   } = usePatient();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -197,6 +198,7 @@ export const AppointmentCalendar: React.FC = () => {
         pendingConfirmationEmail={pendingConfirmationEmail}
         resendConfirmation={resendConfirmation}
         clearPendingConfirmation={clearPendingConfirmation}
+        loginWithGoogle={loginWithGoogle}
       />
     );
   }

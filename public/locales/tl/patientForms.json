@@ -378,7 +378,10 @@
     "passwordMismatch": "Hindi magkatugma ang mga password.",
     "enterEmail": "Mangyaring ilagay ang iyong email address.",
     "minCharsPlaceholder": "Min. 8 karakter",
-    "reenterPassword": "Ilagay muli ang password"
+    "reenterPassword": "Ilagay muli ang password",
+    "orDivider": "o",
+    "continueWithGoogle": "Magpatuloy gamit ang Google",
+    "redirecting": "Inililipat sa Google…"
   },
   "submissionDetails": {
     "dob": "Petsa ng Kapanganakan",
@@ -434,7 +437,10 @@
     "sending": "Ipinapadala...",
     "resend": "Ipadala muli ang confirmation email",
     "backToSignIn": "Bumalik sa pag-sign in",
-    "emailNotConfirmed": "Pakikumpirma muna ang iyong email address. Tingnan ang iyong inbox para sa link ng kumpirmasyon."
+    "emailNotConfirmed": "Pakikumpirma muna ang iyong email address. Tingnan ang iyong inbox para sa link ng kumpirmasyon.",
+    "orDivider": "o",
+    "continueWithGoogle": "Magpatuloy gamit ang Google",
+    "redirecting": "Inililipat sa Google…"
   },
   "calendar": {
     "selectDate": "Pumili ng Petsa ng Appointment",

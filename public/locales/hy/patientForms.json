@@ -378,7 +378,10 @@
     "passwordMismatch": "Գաղտնաբառերը չեն համընկնում:",
     "enterEmail": "Խնդրում ենք մուտքագրեք ձեր էլեկտրոնային հասցեն:",
     "minCharsPlaceholder": "Նվազագույնը 8 նիշ",
-    "reenterPassword": "Կրկին մուտքագրեք գաղտնաբառը"
+    "reenterPassword": "Կրկին մուտքագրեք գաղտնաբառը",
+    "orDivider": "կամ",
+    "continueWithGoogle": "Շարունակել Google-ով",
+    "redirecting": "Վերահղում դեպի Google…"
   },
   "submissionDetails": {
     "dob": "Ծննդյան թվական",
@@ -434,7 +437,10 @@
     "sending": "Ուղարկվում է...",
     "resend": "Կրկին ուղարկել հաստատման նամակը",
     "backToSignIn": "Վերադառնալ մուտքին",
-    "emailNotConfirmed": "Խնդրում ենք նախ հաստատել ձեր էլ. հասցեն։ Ստուգեք ձեր մուտքային արկղը՝ հաստատման հղման համար։"
+    "emailNotConfirmed": "Խնդրում ենք նախ հաստատել ձեր էլ. հասցեն։ Ստուգեք ձեր մուտքային արկղը՝ հաստատման հղման համար։",
+    "orDivider": "կամ",
+    "continueWithGoogle": "Շարունակել Google-ով",
+    "redirecting": "Վերահղում դեպի Google…"
   },
   "calendar": {
     "selectDate": "Ընտրեք այցելության ամսաթիվը",

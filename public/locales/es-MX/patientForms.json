@@ -378,7 +378,10 @@
     "passwordMismatch": "Las contraseñas no coinciden.",
     "enterEmail": "Por favor ingrese su correo electrónico.",
     "minCharsPlaceholder": "Mín. 8 caracteres",
-    "reenterPassword": "Ingrese la contraseña nuevamente"
+    "reenterPassword": "Ingrese la contraseña nuevamente",
+    "orDivider": "o",
+    "continueWithGoogle": "Continuar con Google",
+    "redirecting": "Redirigiendo a Google…"
   },
   "submissionDetails": {
     "dob": "Fecha de Nac.",
@@ -434,7 +437,10 @@
     "sending": "Enviando...",
     "resend": "Reenviar correo de confirmación",
     "backToSignIn": "Volver a iniciar sesión",
-    "emailNotConfirmed": "Primero confirma tu correo electrónico. Revisa tu bandeja de entrada para encontrar el enlace de confirmación."
+    "emailNotConfirmed": "Primero confirma tu correo electrónico. Revisa tu bandeja de entrada para encontrar el enlace de confirmación.",
+    "orDivider": "o",
+    "continueWithGoogle": "Continuar con Google",
+    "redirecting": "Redirigiendo a Google…"
   },
   "calendar": {
     "selectDate": "Seleccione una fecha para su cita",

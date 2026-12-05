@@ -378,7 +378,10 @@
     "passwordMismatch": "As senhas não coincidem.",
     "enterEmail": "Digite seu endereço de e-mail.",
     "minCharsPlaceholder": "Mín. 8 caracteres",
-    "reenterPassword": "Redigite a senha"
+    "reenterPassword": "Redigite a senha",
+    "orDivider": "ou",
+    "continueWithGoogle": "Continuar com o Google",
+    "redirecting": "Redirecionando para o Google…"
   },
   "submissionDetails": {
     "dob": "Data de Nascimento",
@@ -434,7 +437,10 @@
     "sending": "Enviando...",
     "resend": "Reenviar e-mail de confirmação",
     "backToSignIn": "Voltar para entrar",
-    "emailNotConfirmed": "Confirme seu endereço de e-mail primeiro. Verifique sua caixa de entrada para encontrar o link de confirmação."
+    "emailNotConfirmed": "Confirme seu endereço de e-mail primeiro. Verifique sua caixa de entrada para encontrar o link de confirmação.",
+    "orDivider": "ou",
+    "continueWithGoogle": "Continuar com o Google",
+    "redirecting": "Redirecionando para o Google…"
   },
   "calendar": {
     "selectDate": "Selecione uma data para a consulta",

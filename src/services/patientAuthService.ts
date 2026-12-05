@@ -19,7 +19,19 @@ function confirmationRedirectUrl(): string {
   return `${window.location.origin}/portal`;
 }
 
-async function ensurePatientProfile(authUser: { id: string; email?: string; user_metadata?: Record<string, unknown> }) {
+function metadataNames(meta: Record<string, unknown> | undefined): { first: string; last: string } {
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  let first = str(meta?.first_name) || str(meta?.given_name);
+  let last = str(meta?.last_name) || str(meta?.family_name);
+  if (!first && !last) {
+    const parts = (str(meta?.full_name) || str(meta?.name)).split(/\s+/).filter(Boolean);
+    first = parts[0] || '';
+    last = parts.slice(1).join(' ');
+  }
+  return { first, last };
+}
+
+export async function ensurePatientProfile(authUser: { id: string; email?: string; user_metadata?: Record<string, unknown> }) {
   const { data: existing } = await supabase
     .from('patient_profiles')
     .select('id')
@@ -28,13 +40,14 @@ async function ensurePatientProfile(authUser: { id: string; email?: string; user
 
   if (existing) return;
 
+  const names = metadataNames(authUser.user_metadata);
   const { error: profileError } = await supabase
     .from('patient_profiles')
     .insert({
       id: authUser.id,
       email: authUser.email || '',
-      first_name: (authUser.user_metadata?.first_name as string) || '',
-      last_name: (authUser.user_metadata?.last_name as string) || '',
+      first_name: names.first,
+      last_name: names.last,
     });
 
   if (profileError && !profileError.message.includes('duplicate')) {
@@ -47,12 +60,13 @@ async function ensurePatientProfile(authUser: { id: string; email?: string; user
   });
 }
 
-function mapAuthUser(authUser: { id: string; email?: string; created_at: string; user_metadata?: Record<string, unknown> }): PatientUser {
+export function mapAuthUser(authUser: { id: string; email?: string; created_at: string; user_metadata?: Record<string, unknown> }): PatientUser {
+  const names = metadataNames(authUser.user_metadata);
   return {
     id: authUser.id,
     email: authUser.email || '',
-    firstName: (authUser.user_metadata?.first_name as string) || undefined,
-    lastName: (authUser.user_metadata?.last_name as string) || undefined,
+    firstName: names.first || undefined,
+    lastName: names.last || undefined,
     createdAt: authUser.created_at,
   };
 }
@@ -131,6 +145,22 @@ export async function signInPatient(
   } catch (err) {
     return {
       user: null,
+      error: err instanceof Error ? err.message : 'Unknown error',
+    };
+  }
+}
+
+export async function signInPatientWithGoogle(): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}${window.location.pathname}${window.location.search}`,
+      },
+    });
+    return { error: error?.message || null };
+  } catch (err) {
+    return {
       error: err instanceof Error ? err.message : 'Unknown error',
     };
   }

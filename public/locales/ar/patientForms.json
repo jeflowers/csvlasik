@@ -378,7 +378,10 @@
     "passwordMismatch": "كلمتا المرور غير متطابقتين.",
     "enterEmail": "يرجى إدخال بريدك الإلكتروني.",
     "minCharsPlaceholder": "8 أحرف كحد أدنى",
-    "reenterPassword": "أعد إدخال كلمة المرور"
+    "reenterPassword": "أعد إدخال كلمة المرور",
+    "orDivider": "أو",
+    "continueWithGoogle": "المتابعة باستخدام Google",
+    "redirecting": "جارٍ التحويل إلى Google…"
   },
   "submissionDetails": {
     "dob": "تاريخ الميلاد",
@@ -434,7 +437,10 @@
     "sending": "جارٍ الإرسال...",
     "resend": "إعادة إرسال رسالة التأكيد",
     "backToSignIn": "العودة إلى تسجيل الدخول",
-    "emailNotConfirmed": "يرجى تأكيد عنوان بريدك الإلكتروني أولاً. تحقق من صندوق الوارد للعثور على رابط التأكيد."
+    "emailNotConfirmed": "يرجى تأكيد عنوان بريدك الإلكتروني أولاً. تحقق من صندوق الوارد للعثور على رابط التأكيد.",
+    "orDivider": "أو",
+    "continueWithGoogle": "المتابعة باستخدام Google",
+    "redirecting": "جارٍ التحويل إلى Google…"
   },
   "calendar": {
     "selectDate": "اختر تاريخ الموعد",

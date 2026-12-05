@@ -7,6 +7,9 @@ import {
   signOutPatient,
   getCurrentPatient,
   resendPatientConfirmation,
+  signInPatientWithGoogle,
+  ensurePatientProfile,
+  mapAuthUser,
 } from '../services/patientAuthService';
 import { logPatientActivity } from '../services/patientActivityService';
 
@@ -16,6 +19,7 @@ export interface UsePatientReturn {
   error: string | null;
   login: (email: string, password: string) => Promise<boolean>;
   register: (email: string, password: string, firstName: string, lastName: string) => Promise<boolean>;
+  loginWithGoogle: () => Promise<boolean>;
   logout: () => Promise<void>;
   pendingConfirmationEmail: string | null;
   resendConfirmation: () => Promise<boolean>;
@@ -59,14 +63,14 @@ export function usePatient(): UsePatientReturn {
         setUser(null);
         setError(null);
       } else if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
-        setUser({
-          id: session.user.id,
-          email: session.user.email || '',
-          firstName: (session.user.user_metadata?.first_name as string) || undefined,
-          lastName: (session.user.user_metadata?.last_name as string) || undefined,
-          createdAt: session.user.created_at,
-        });
+        const authUser = session.user;
+        setUser(mapAuthUser(authUser));
         setError(null);
+        if (event === 'SIGNED_IN' && authUser.app_metadata?.provider === 'google') {
+          (async () => {
+            await ensurePatientProfile(authUser);
+          })();
+        }
       }
     });
 
@@ -129,6 +133,16 @@ export function usePatient(): UsePatientReturn {
     return true;
   }, []);
 
+  const loginWithGoogle = useCallback(async (): Promise<boolean> => {
+    setError(null);
+    const { error: oauthError } = await signInPatientWithGoogle();
+    if (oauthError) {
+      setError(oauthError);
+      return false;
+    }
+    return true;
+  }, []);
+
   const logout = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -164,6 +178,7 @@ export function usePatient(): UsePatientReturn {
     error,
     login,
     register,
+    loginWithGoogle,
     logout,
     pendingConfirmationEmail,
     resendConfirmation,

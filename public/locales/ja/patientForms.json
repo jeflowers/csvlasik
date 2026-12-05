@@ -378,7 +378,10 @@
     "passwordMismatch": "パスワードが一致しません。",
     "enterEmail": "メールアドレスを入力してください。",
     "minCharsPlaceholder": "8文字以上",
-    "reenterPassword": "パスワードを再入力"
+    "reenterPassword": "パスワードを再入力",
+    "orDivider": "または",
+    "continueWithGoogle": "Googleで続行",
+    "redirecting": "Googleへ移動しています…"
   },
   "submissionDetails": {
     "dob": "生年月日",
@@ -434,7 +437,10 @@
     "sending": "送信中...",
     "resend": "確認メールを再送信",
     "backToSignIn": "ログインに戻る",
-    "emailNotConfirmed": "まずメールアドレスを確認してください。受信トレイに届いた確認リンクをご確認ください。"
+    "emailNotConfirmed": "まずメールアドレスを確認してください。受信トレイに届いた確認リンクをご確認ください。",
+    "orDivider": "または",
+    "continueWithGoogle": "Googleで続行",
+    "redirecting": "Googleへ移動しています…"
   },
   "calendar": {
     "selectDate": "予約日を選択してください",

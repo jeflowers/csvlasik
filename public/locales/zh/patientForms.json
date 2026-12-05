@@ -379,7 +379,10 @@
     "passwordMismatch": "两次输入的密码不一致。",
     "enterEmail": "请输入您的电子邮件地址。",
     "minCharsPlaceholder": "至少8个字符",
-    "reenterPassword": "重新输入密码"
+    "reenterPassword": "重新输入密码",
+    "orDivider": "或",
+    "continueWithGoogle": "使用 Google 继续",
+    "redirecting": "正在跳转到 Google…"
   },
   "submissionDetails": {
     "dob": "出生日期",
@@ -435,7 +438,10 @@
     "sending": "发送中...",
     "resend": "重新发送确认邮件",
     "backToSignIn": "返回登录",
-    "emailNotConfirmed": "请先确认您的电子邮件地址。请在收件箱中查找确认链接。"
+    "emailNotConfirmed": "请先确认您的电子邮件地址。请在收件箱中查找确认链接。",
+    "orDivider": "或",
+    "continueWithGoogle": "使用 Google 继续",
+    "redirecting": "正在跳转到 Google…"
   },
   "calendar": {
     "selectDate": "选择预约日期",
