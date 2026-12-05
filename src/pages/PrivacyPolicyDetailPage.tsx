@@ -4,13 +4,9 @@ import { supabase } from '../lib/supabase';
 import { getVisitorId } from '../lib/consent';
 import { useTranslation } from 'react-i18next';
 import ConsentStatusCard from '../components/ConsentStatusCard';
+import PolicyVersionHistory, { PolicyVersionEntry } from '../components/PolicyVersionHistory';
 
-interface PrivacyPolicyVersion {
-  id: string;
-  version_number: string;
-  effective_date: string;
-  is_current: boolean;
-}
+type PrivacyPolicyVersion = PolicyVersionEntry;
 
 interface PrivacyPolicyContent {
   id: string;
@@ -67,6 +63,8 @@ const PrivacyPolicyDetailPage: React.FC = () => {
   const [sections, setSections] = useState<PrivacyPolicySection[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState<string>('');
+  const [allVersions, setAllVersions] = useState<PrivacyPolicyVersion[]>([]);
+  const [historyError, setHistoryError] = useState(false);
 
   const languageCode = i18n.language;
 
@@ -74,6 +72,13 @@ const PrivacyPolicyDetailPage: React.FC = () => {
     const fetchPrivacyPolicy = async () => {
       setLoading(true);
       try {
+        const { data: versionRows, error: historyFetchError } = await supabase
+          .from('privacy_policy_versions')
+          .select('*')
+          .order('effective_date', { ascending: false });
+        setHistoryError(!!historyFetchError);
+        setAllVersions(historyFetchError ? [] : versionRows ?? []);
+
         const { data: version, error: versionError } = await supabase
           .from('privacy_policy_versions')
           .select('*')
@@ -151,7 +156,8 @@ const PrivacyPolicyDetailPage: React.FC = () => {
   }, [displaySections]);
 
   const formatDate = (value: string | undefined | null, fallbackKey: string) => {
-    const date = value ? new Date(value) : null;
+    // Date-only strings parse as UTC midnight, which shows the previous day in US time zones.
+    const date = value ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value) : null;
     if (date && !isNaN(date.getTime())) {
       return date.toLocaleDateString(languageCode, { year: 'numeric', month: 'long', day: 'numeric' });
     }
@@ -269,6 +275,12 @@ const PrivacyPolicyDetailPage: React.FC = () => {
                     {section.title}
                   </a>
                 ))}
+                <a
+                  href="#version-history"
+                  className="mt-2 block border-t pt-3 text-sm py-1 px-2 rounded text-blue-700 hover:bg-gray-100 transition-colors"
+                >
+                  {t('history.tocLink')}
+                </a>
               </nav>
             </div>
           </div>
@@ -287,6 +299,8 @@ const PrivacyPolicyDetailPage: React.FC = () => {
                 ))}
                 <p className="mt-6 font-medium text-gray-900">{t('agreement')}</p>
               </div>
+
+              <PolicyVersionHistory versions={allVersions} error={historyError} formatDate={formatDate} />
 
               <div className="border-t p-8">
                 <div className="flex items-start gap-4 bg-blue-50 rounded-lg p-6">

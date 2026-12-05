@@ -93,5 +93,19 @@
       "dpo": "dpo@atelierlasik.com",
       "hhs": "HHS Office for Civil Rights: 1-877-696-6775, www.hhs.gov/ocr/privacy"
     }
+  },
+  "history": {
+    "title": "Kasaysayan ng bersyon",
+    "toggle": "Tingnan ang mga nakaraang bersyon at kung ano ang nagbago",
+    "current": "Kasalukuyan",
+    "reackRequired": "Kailangang muling kilalanin",
+    "effective": "Epektibo mula {{date}}",
+    "onlyVersion": "Ito ang unang nailathalang bersyon. Lalabas dito ang mga susunod na update kasama ang buod ng mga pagbabago.",
+    "noSummary": "Walang ibinigay na buod ng pagbabago.",
+    "unavailable": "Hindi available ang kasaysayan ng bersyon sa ngayon. Pakisubukang muli mamaya.",
+    "tocLink": "Kasaysayan ng bersyon",
+    "summaries": {
+      "v1_0": "Unang bersyon ng patakaran sa privacy"
+    }
   }
 }

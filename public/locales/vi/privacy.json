@@ -93,5 +93,19 @@
       "dpo": "dpo@atelierlasik.com",
       "hhs": "HHS Office for Civil Rights: 1-877-696-6775, www.hhs.gov/ocr/privacy"
     }
+  },
+  "history": {
+    "title": "Lịch sử phiên bản",
+    "toggle": "Xem các phiên bản trước và những thay đổi",
+    "current": "Hiện hành",
+    "reackRequired": "Cần xác nhận lại",
+    "effective": "Có hiệu lực từ {{date}}",
+    "onlyVersion": "Đây là phiên bản đầu tiên được công bố. Các bản cập nhật sau sẽ xuất hiện tại đây kèm tóm tắt thay đổi.",
+    "noSummary": "Không có tóm tắt thay đổi.",
+    "unavailable": "Hiện không thể hiển thị lịch sử phiên bản. Vui lòng thử lại sau.",
+    "tocLink": "Lịch sử phiên bản",
+    "summaries": {
+      "v1_0": "Phiên bản đầu tiên của chính sách quyền riêng tư"
+    }
   }
 }

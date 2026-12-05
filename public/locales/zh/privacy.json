@@ -93,5 +93,19 @@
       "dpo": "dpo@atelierlasik.com",
       "hhs": "HHS Office for Civil Rights: 1-877-696-6775, www.hhs.gov/ocr/privacy"
     }
+  },
+  "history": {
+    "title": "版本历史",
+    "toggle": "查看以往版本及变更内容",
+    "current": "当前版本",
+    "reackRequired": "需要重新确认",
+    "effective": "{{date}} 起生效",
+    "onlyVersion": "这是首个发布的版本。今后的更新将连同变更摘要显示在此处。",
+    "noSummary": "未提供变更摘要。",
+    "unavailable": "版本历史暂时无法显示，请稍后再试。",
+    "tocLink": "版本历史",
+    "summaries": {
+      "v1_0": "隐私政策初始版本"
+    }
   }
 }
