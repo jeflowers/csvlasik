@@ -1,19 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Settings, 
-  Shield, 
-  Globe, 
-  Database, 
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Settings,
+  Shield,
+  Globe,
+  Server,
   Bell,
   Save,
-  RefreshCw,
-  Key,
+  RotateCcw,
+  CheckCircle,
+  AlertCircle,
+  Loader2,
+  Info,
   Lock,
-  Server,
-  Mail,
-  Smartphone
 } from 'lucide-react';
-import { apiService } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 
 interface SystemSettings {
   site_name: string;
@@ -28,64 +28,209 @@ interface SystemSettings {
   security_alerts: boolean;
 }
 
+const EDITABLE_FIELDS: (keyof SystemSettings)[] = [
+  'site_name',
+  'site_description',
+  'admin_email',
+  'maintenance_mode',
+  'registration_enabled',
+  'max_upload_size',
+  'session_timeout',
+  'backup_frequency',
+  'email_notifications',
+  'security_alerts',
+];
+
+const BACKUP_OPTIONS = ['hourly', 'daily', 'weekly', 'monthly'];
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+const LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'es', name: 'Spanish' },
+  { code: 'es-MX', name: 'Spanish (Mexico)' },
+  { code: 'pt-BR', name: 'Portuguese (Brazil)' },
+  { code: 'ko', name: 'Korean' },
+  { code: 'zh', name: 'Chinese' },
+  { code: 'ar', name: 'Arabic' },
+  { code: 'he', name: 'Hebrew' },
+  { code: 'tl', name: 'Tagalog' },
+  { code: 'vi', name: 'Vietnamese' },
+  { code: 'hy', name: 'Armenian' },
+];
+
+type Banner = { type: 'success' | 'error'; message: string } | null;
+type FieldErrors = Partial<Record<keyof SystemSettings, string>>;
+
+const pickEditable = (row: Record<string, unknown>): SystemSettings => ({
+  site_name: String(row.site_name ?? ''),
+  site_description: String(row.site_description ?? ''),
+  admin_email: String(row.admin_email ?? ''),
+  maintenance_mode: Boolean(row.maintenance_mode),
+  registration_enabled: Boolean(row.registration_enabled),
+  max_upload_size: Number(row.max_upload_size ?? 50),
+  session_timeout: Number(row.session_timeout ?? 24),
+  backup_frequency: String(row.backup_frequency ?? 'daily'),
+  email_notifications: Boolean(row.email_notifications),
+  security_alerts: Boolean(row.security_alerts),
+});
+
+const validate = (s: SystemSettings): FieldErrors => {
+  const errors: FieldErrors = {};
+  const name = s.site_name.trim();
+  if (!name) errors.site_name = 'Site name is required.';
+  else if (name.length > 120) errors.site_name = 'Site name must be 120 characters or fewer.';
+  if (s.site_description.length > 500) errors.site_description = 'Description must be 500 characters or fewer.';
+  if (!EMAIL_PATTERN.test(s.admin_email.trim())) errors.admin_email = 'Enter a valid email address.';
+  if (!Number.isInteger(s.session_timeout) || s.session_timeout < 1 || s.session_timeout > 168)
+    errors.session_timeout = 'Choose a whole number between 1 and 168.';
+  if (!Number.isInteger(s.max_upload_size) || s.max_upload_size < 1 || s.max_upload_size > 100)
+    errors.max_upload_size = 'Choose a whole number between 1 and 100.';
+  if (!BACKUP_OPTIONS.includes(s.backup_frequency)) errors.backup_frequency = 'Choose a valid frequency.';
+  return errors;
+};
+
+const friendlyError = (err: { code?: string; message?: string } | null): string => {
+  if (!err) return 'Something went wrong. Please try again.';
+  if (err.code === '42501') return 'You do not have permission to change these settings.';
+  if (err.code === '23514') return 'One of the values is outside the allowed range. Please check the form.';
+  if (err.message?.toLowerCase().includes('fetch')) return 'Could not reach the server. Check your connection and try again.';
+  return 'Could not save settings. Please try again.';
+};
+
+const inputClass = (hasError: boolean) =>
+  `w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 transition-colors ${
+    hasError
+      ? 'border-red-400 focus:ring-red-200 focus:border-red-500'
+      : 'border-gray-300 focus:ring-teal-200 focus:border-teal-500'
+  }`;
+
+const FieldError: React.FC<{ message?: string }> = ({ message }) =>
+  message ? <p className="mt-1 text-xs text-red-600">{message}</p> : null;
+
+interface ToggleProps {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+  hint: string;
+}
+
+const Toggle: React.FC<ToggleProps> = ({ checked, onChange, label, hint }) => (
+  <label className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 hover:border-teal-300 hover:bg-teal-50/40 transition-colors cursor-pointer">
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      className="mt-0.5 h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+    />
+    <span>
+      <span className="block text-sm font-medium text-gray-800">{label}</span>
+      <span className="block text-xs text-gray-500 mt-0.5">{hint}</span>
+    </span>
+  </label>
+);
+
 const SettingsPanel: React.FC = () => {
-  const [settings, setSettings] = useState<SystemSettings>({
-    site_name: 'Atelier CMS',
-    site_description: 'Revolutionary Vision Care Content Management',
-    admin_email: 'admin@atelierlasik.com',
-    maintenance_mode: false,
-    registration_enabled: false,
-    max_upload_size: 50,
-    session_timeout: 24,
-    backup_frequency: 'daily',
-    email_notifications: true,
-    security_alerts: true
-  });
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const [saved, setSaved] = useState<SystemSettings | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [banner, setBanner] = useState<Banner>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [activeTab, setActiveTab] = useState('general');
-  const [systemInfo, setSystemInfo] = useState<any>({});
+
+  const fetchSettings = async () => {
+    setLoading(true);
+    setLoadError(null);
+    const { data, error } = await supabase
+      .from('system_settings')
+      .select('*')
+      .eq('id', true)
+      .maybeSingle();
+    if (error) {
+      setLoadError('Could not load settings. Please refresh and try again.');
+    } else if (!data) {
+      setLoadError('Settings are only available to administrators. Sign in with an admin account to continue.');
+    } else {
+      const values = pickEditable(data);
+      setSettings(values);
+      setSaved(values);
+      setUpdatedAt(data.updated_at ?? null);
+    }
+    setLoading(false);
+  };
 
   useEffect(() => {
     fetchSettings();
-    fetchSystemInfo();
   }, []);
 
-  const fetchSettings = async () => {
-    try {
-      setLoading(true);
-      // In a real implementation, this would fetch from API
-      // const data = await apiService.getSettings();
-      // setSettings(data);
-    } catch (error) {
-      console.error('Failed to fetch settings:', error);
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    if (banner?.type !== 'success') return;
+    const timer = window.setTimeout(() => setBanner(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [banner]);
+
+  const isDirty = useMemo(
+    () => !!settings && !!saved && EDITABLE_FIELDS.some((k) => settings[k] !== saved[k]),
+    [settings, saved]
+  );
+
+  const update = <K extends keyof SystemSettings>(key: K, value: SystemSettings[K]) => {
+    setSettings((prev) => (prev ? { ...prev, [key]: value } : prev));
+    setFieldErrors((prev) => ({ ...prev, [key]: undefined }));
   };
 
-  const fetchSystemInfo = async () => {
-    try {
-      const response = await fetch('/api/health');
-      if (response.ok) {
-        const data = await response.json();
-        setSystemInfo(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch system info:', error);
-    }
+  const updateNumber = (key: 'session_timeout' | 'max_upload_size', raw: string) => {
+    const parsed = raw === '' ? NaN : Number(raw);
+    update(key, parsed);
+  };
+
+  const handleReset = () => {
+    if (!saved) return;
+    setSettings(saved);
+    setFieldErrors({});
+    setBanner(null);
   };
 
   const handleSave = async () => {
-    setSaving(true);
-    try {
-      // await apiService.updateSettings(settings);
-      console.log('Settings saved:', settings);
-    } catch (error) {
-      console.error('Failed to save settings:', error);
-    } finally {
-      setSaving(false);
+    if (!settings || !isDirty) return;
+    const errors = validate(settings);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setBanner({ type: 'error', message: 'Please fix the highlighted fields before saving.' });
+      return;
     }
+
+    setSaving(true);
+    setBanner(null);
+    const payload: SystemSettings = {
+      ...settings,
+      site_name: settings.site_name.trim(),
+      site_description: settings.site_description.trim(),
+      admin_email: settings.admin_email.trim(),
+    };
+    const { data, error } = await supabase
+      .from('system_settings')
+      .update(payload)
+      .eq('id', true)
+      .select('*')
+      .maybeSingle();
+    setSaving(false);
+
+    if (error) {
+      setBanner({ type: 'error', message: friendlyError(error) });
+      return;
+    }
+    if (!data) {
+      setBanner({ type: 'error', message: 'You do not have permission to change these settings.' });
+      return;
+    }
+    const values = pickEditable(data);
+    setSettings(values);
+    setSaved(values);
+    setUpdatedAt(data.updated_at ?? null);
+    setBanner({ type: 'success', message: 'Settings saved.' });
   };
 
   const tabs = [
@@ -93,45 +238,109 @@ const SettingsPanel: React.FC = () => {
     { id: 'security', name: 'Security', icon: Shield },
     { id: 'translation', name: 'Translation', icon: Globe },
     { id: 'system', name: 'System', icon: Server },
-    { id: 'notifications', name: 'Notifications', icon: Bell }
+    { id: 'notifications', name: 'Notifications', icon: Bell },
   ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center gap-3 py-24 text-gray-500">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        <span>Loading settings...</span>
+      </div>
+    );
+  }
+
+  if (loadError || !settings) {
+    return (
+      <div className="max-w-xl mx-auto mt-12 bg-white rounded-lg shadow p-8 text-center">
+        <Lock className="h-10 w-10 text-gray-400 mx-auto mb-4" />
+        <h2 className="text-lg font-semibold text-gray-900 mb-2">Settings unavailable</h2>
+        <p className="text-sm text-gray-600 mb-6">{loadError}</p>
+        <button
+          onClick={fetchSettings}
+          className="px-4 py-2 rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition-colors"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">System Settings</h1>
           <p className="text-gray-600">Configure system-wide settings and preferences</p>
+          {updatedAt && (
+            <p className="text-xs text-gray-400 mt-1">
+              Last saved {new Date(updatedAt).toLocaleString()}
+            </p>
+          )}
         </div>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="bg-teal-600 text-white px-4 py-2 rounded-lg hover:bg-teal-700 transition-colors disabled:opacity-50"
-        >
-          <Save className="h-4 w-4 mr-2 inline" />
-          {saving ? 'Saving...' : 'Save Changes'}
-        </button>
+        <div className="flex items-center gap-3">
+          {isDirty && <span className="text-xs font-medium text-amber-600">Unsaved changes</span>}
+          <button
+            onClick={handleReset}
+            disabled={!isDirty || saving}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={!isDirty || saving}
+            className="inline-flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg hover:bg-teal-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
       </div>
 
+      {banner && (
+        <div
+          role="status"
+          className={`flex items-start gap-3 rounded-lg border p-4 text-sm ${
+            banner.type === 'success'
+              ? 'bg-green-50 border-green-200 text-green-800'
+              : 'bg-red-50 border-red-200 text-red-800'
+          }`}
+        >
+          {banner.type === 'success' ? (
+            <CheckCircle className="h-5 w-5 shrink-0" />
+          ) : (
+            <AlertCircle className="h-5 w-5 shrink-0" />
+          )}
+          <span>{banner.message}</span>
+        </div>
+      )}
+
       <div className="bg-white rounded-lg shadow overflow-hidden">
-        {/* Tabs */}
-        <div className="border-b border-gray-200">
-          <nav className="flex space-x-8 px-6">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center ${
-                  activeTab === tab.id
-                    ? 'border-teal-500 text-teal-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                <tab.icon className="h-4 w-4 mr-2" />
-                {tab.name}
-              </button>
-            ))}
+        <div className="border-b border-gray-200 overflow-x-auto">
+          <nav className="flex gap-8 px-6">
+            {tabs.map((tab) => {
+              const hasError =
+                (tab.id === 'general' && (fieldErrors.site_name || fieldErrors.admin_email || fieldErrors.site_description)) ||
+                (tab.id === 'security' && (fieldErrors.session_timeout || fieldErrors.max_upload_size)) ||
+                (tab.id === 'system' && fieldErrors.backup_frequency);
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 whitespace-nowrap transition-colors ${
+                    activeTab === tab.id
+                      ? 'border-teal-500 text-teal-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  <tab.icon className="h-4 w-4" />
+                  {tab.name}
+                  {hasError && <span className="h-2 w-2 rounded-full bg-red-500" />}
+                </button>
+              );
+            })}
           </nav>
         </div>
 
@@ -140,64 +349,56 @@ const SettingsPanel: React.FC = () => {
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Site Name
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Site Name</label>
                   <input
                     type="text"
+                    maxLength={120}
                     value={settings.site_name}
-                    onChange={(e) => setSettings(prev => ({ ...prev, site_name: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500"
+                    onChange={(e) => update('site_name', e.target.value)}
+                    className={inputClass(!!fieldErrors.site_name)}
                   />
+                  <FieldError message={fieldErrors.site_name} />
                 </div>
-                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Admin Email
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Admin Email</label>
                   <input
                     type="email"
                     value={settings.admin_email}
-                    onChange={(e) => setSettings(prev => ({ ...prev, admin_email: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500"
+                    onChange={(e) => update('admin_email', e.target.value)}
+                    className={inputClass(!!fieldErrors.admin_email)}
                   />
+                  <FieldError message={fieldErrors.admin_email} />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Site Description
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Site Description</label>
                 <textarea
                   rows={3}
+                  maxLength={500}
                   value={settings.site_description}
-                  onChange={(e) => setSettings(prev => ({ ...prev, site_description: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500"
+                  onChange={(e) => update('site_description', e.target.value)}
+                  className={inputClass(!!fieldErrors.site_description)}
                 />
+                <div className="flex justify-between">
+                  <FieldError message={fieldErrors.site_description} />
+                  <span className="ms-auto mt-1 text-xs text-gray-400">{settings.site_description.length}/500</span>
+                </div>
               </div>
 
-              <div className="space-y-3">
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={settings.maintenance_mode}
-                    onChange={(e) => setSettings(prev => ({ ...prev, maintenance_mode: e.target.checked }))}
-                    className="rounded border-gray-300 mr-2"
-                  />
-                  <span className="text-sm text-gray-700">Maintenance Mode</span>
-                  <span className="ml-2 text-xs text-gray-500">(disables public access)</span>
-                </label>
-                
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={settings.registration_enabled}
-                    onChange={(e) => setSettings(prev => ({ ...prev, registration_enabled: e.target.checked }))}
-                    className="rounded border-gray-300 mr-2"
-                  />
-                  <span className="text-sm text-gray-700">User Registration</span>
-                  <span className="ml-2 text-xs text-gray-500">(allow new user signups)</span>
-                </label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <Toggle
+                  checked={settings.maintenance_mode}
+                  onChange={(v) => update('maintenance_mode', v)}
+                  label="Maintenance Mode"
+                  hint="Intended to disable public access"
+                />
+                <Toggle
+                  checked={settings.registration_enabled}
+                  onChange={(v) => update('registration_enabled', v)}
+                  label="User Registration"
+                  hint="Intended to allow new user signups"
+                />
               </div>
             </div>
           )}
@@ -206,112 +407,57 @@ const SettingsPanel: React.FC = () => {
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Session Timeout (hours)
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Session Timeout (hours)</label>
                   <input
                     type="number"
-                    min="1"
-                    max="168"
-                    value={settings.session_timeout}
-                    onChange={(e) => setSettings(prev => ({ ...prev, session_timeout: parseInt(e.target.value) }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500"
+                    min={1}
+                    max={168}
+                    step={1}
+                    value={Number.isNaN(settings.session_timeout) ? '' : settings.session_timeout}
+                    onChange={(e) => updateNumber('session_timeout', e.target.value)}
+                    className={inputClass(!!fieldErrors.session_timeout)}
                   />
+                  <FieldError message={fieldErrors.session_timeout} />
                 </div>
-                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Max Upload Size (MB)
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Max Upload Size (MB)</label>
                   <input
                     type="number"
-                    min="1"
-                    max="100"
-                    value={settings.max_upload_size}
-                    onChange={(e) => setSettings(prev => ({ ...prev, max_upload_size: parseInt(e.target.value) }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500"
+                    min={1}
+                    max={100}
+                    step={1}
+                    value={Number.isNaN(settings.max_upload_size) ? '' : settings.max_upload_size}
+                    onChange={(e) => updateNumber('max_upload_size', e.target.value)}
+                    className={inputClass(!!fieldErrors.max_upload_size)}
                   />
+                  <FieldError message={fieldErrors.max_upload_size} />
                 </div>
               </div>
-
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <div className="flex items-center mb-2">
-                  <Lock className="h-5 w-5 text-yellow-600 mr-2" />
-                  <h4 className="font-medium text-yellow-900">Security Status</h4>
-                </div>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span>JWT Secret:</span>
-                    <span className={systemInfo.security?.jwtConfigured ? 'text-green-600' : 'text-red-600'}>
-                      {systemInfo.security?.jwtConfigured ? 'Configured' : 'Default (Insecure)'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>HTTPS Enforced:</span>
-                    <span className={systemInfo.security?.httpsEnforced ? 'text-green-600' : 'text-yellow-600'}>
-                      {systemInfo.security?.httpsEnforced ? 'Yes' : 'Development Mode'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Rate Limiting:</span>
-                    <span className="text-green-600">Active</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={settings.security_alerts}
-                    onChange={(e) => setSettings(prev => ({ ...prev, security_alerts: e.target.checked }))}
-                    className="rounded border-gray-300 mr-2"
-                  />
-                  <span className="text-sm text-gray-700">Security Alerts</span>
-                  <span className="ml-2 text-xs text-gray-500">(email notifications for security events)</span>
-                </label>
-              </div>
+              <Toggle
+                checked={settings.security_alerts}
+                onChange={(v) => update('security_alerts', v)}
+                label="Security Alerts"
+                hint="Email notifications for security events"
+              />
             </div>
           )}
 
           {activeTab === 'translation' && (
             <div className="space-y-6">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <h4 className="font-medium text-blue-900 mb-2">Translation Services</h4>
-                <p className="text-sm text-blue-700 mb-3">
-                  Configure API keys in your environment variables for dynamic translation
+              <div className="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
+                <Info className="h-5 w-5 shrink-0" />
+                <p>
+                  Dynamic translation runs through the site's secure translation service. Service keys are managed
+                  on the server and are not editable here.
                 </p>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span>DeepL API:</span>
-                    <span className="text-gray-600">Configure in .env</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Google Translate:</span>
-                    <span className="text-gray-600">Configure in .env</span>
-                  </div>
-                </div>
               </div>
-
               <div>
                 <h4 className="font-medium text-gray-900 mb-3">Supported Languages</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                  {[
-                    { code: 'en', name: 'English', flag: '🇺🇸' },
-                    { code: 'es', name: 'Spanish', flag: '🇪🇸' },
-                    { code: 'es-MX', name: 'Spanish (Mexico)', flag: '🇲🇽' },
-                    { code: 'pt-BR', name: 'Portuguese (Brazil)', flag: '🇧🇷' },
-                    { code: 'ko', name: 'Korean', flag: '🇰🇷' },
-                    { code: 'zh', name: 'Chinese', flag: '🇨🇳' },
-                    { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
-                    { code: 'he', name: 'Hebrew', flag: '🇮🇱' },
-                    { code: 'tl', name: 'Tagalog', flag: '🇵🇭' },
-                    { code: 'vi', name: 'Vietnamese', flag: '🇻🇳' },
-                    { code: 'hy', name: 'Armenian', flag: '🇦🇲' }
-                  ].map(lang => (
-                    <div key={lang.code} className="flex items-center p-2 bg-gray-50 rounded">
-                      <span className="mr-2">{lang.flag}</span>
-                      <span className="text-sm">{lang.name}</span>
+                  {LANGUAGES.map((lang) => (
+                    <div key={lang.code} className="flex items-center gap-2 p-2 bg-gray-50 rounded">
+                      <span className="text-xs font-mono text-gray-500 w-12">{lang.code}</span>
+                      <span className="text-sm text-gray-800">{lang.name}</span>
                     </div>
                   ))}
                 </div>
@@ -321,177 +467,48 @@ const SettingsPanel: React.FC = () => {
 
           {activeTab === 'system' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="font-medium text-gray-900 mb-3 flex items-center">
-                    <Server className="h-5 w-5 mr-2" />
-                    System Information
-                  </h4>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>Status:</span>
-                      <span className="text-green-600">{systemInfo.status || 'OK'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Environment:</span>
-                      <span>{systemInfo.environment || 'development'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Uptime:</span>
-                      <span>{systemInfo.uptime ? Math.floor(systemInfo.uptime / 3600) + 'h' : 'N/A'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Version:</span>
-                      <span>{systemInfo.version || '1.0.0'}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="font-medium text-gray-900 mb-3 flex items-center">
-                    <Database className="h-5 w-5 mr-2" />
-                    Database
-                  </h4>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>Type:</span>
-                      <span>SQLite</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Size:</span>
-                      <span>~2.5 MB</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Last Backup:</span>
-                      <span>Today</span>
-                    </div>
-                  </div>
-                  <button className="mt-3 px-3 py-1 bg-blue-100 text-blue-800 text-xs rounded hover:bg-blue-200">
-                    Create Backup
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Backup Frequency
-                </label>
+              <div className="max-w-sm">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Backup Frequency</label>
                 <select
                   value={settings.backup_frequency}
-                  onChange={(e) => setSettings(prev => ({ ...prev, backup_frequency: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500"
+                  onChange={(e) => update('backup_frequency', e.target.value)}
+                  className={inputClass(!!fieldErrors.backup_frequency)}
                 >
                   <option value="hourly">Hourly</option>
                   <option value="daily">Daily</option>
                   <option value="weekly">Weekly</option>
                   <option value="monthly">Monthly</option>
                 </select>
+                <FieldError message={fieldErrors.backup_frequency} />
               </div>
             </div>
           )}
 
           {activeTab === 'notifications' && (
-            <div className="space-y-6">
-              <div>
-                <h4 className="font-medium text-gray-900 mb-4">Email Notifications</h4>
-                <div className="space-y-3">
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={settings.email_notifications}
-                      onChange={(e) => setSettings(prev => ({ ...prev, email_notifications: e.target.checked }))}
-                      className="rounded border-gray-300 mr-2"
-                    />
-                    <div>
-                      <span className="text-sm text-gray-700">Email Notifications</span>
-                      <p className="text-xs text-gray-500">Receive email alerts for important events</p>
-                    </div>
-                  </label>
-                  
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={settings.security_alerts}
-                      onChange={(e) => setSettings(prev => ({ ...prev, security_alerts: e.target.checked }))}
-                      className="rounded border-gray-300 mr-2"
-                    />
-                    <div>
-                      <span className="text-sm text-gray-700">Security Alerts</span>
-                      <p className="text-xs text-gray-500">Immediate notifications for security events</p>
-                    </div>
-                  </label>
-                </div>
-              </div>
-
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <h5 className="font-medium text-yellow-900 mb-2">Notification Types</h5>
-                <div className="space-y-2 text-sm text-yellow-800">
-                  <div className="flex items-center">
-                    <Mail className="h-4 w-4 mr-2" />
-                    <span>New testimonial submissions</span>
-                  </div>
-                  <div className="flex items-center">
-                    <Shield className="h-4 w-4 mr-2" />
-                    <span>Security incidents and failed logins</span>
-                  </div>
-                  <div className="flex items-center">
-                    <Database className="h-4 w-4 mr-2" />
-                    <span>System errors and backup failures</span>
-                  </div>
-                  <div className="flex items-center">
-                    <Globe className="h-4 w-4 mr-2" />
-                    <span>Translation service issues</span>
-                  </div>
-                </div>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <Toggle
+                checked={settings.email_notifications}
+                onChange={(v) => update('email_notifications', v)}
+                label="Email Notifications"
+                hint="Receive email alerts for important events"
+              />
+              <Toggle
+                checked={settings.security_alerts}
+                onChange={(v) => update('security_alerts', v)}
+                label="Security Alerts"
+                hint="Immediate notifications for security events"
+              />
             </div>
           )}
         </div>
-      </div>
 
-      {/* System Health Dashboard */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="p-6 border-b border-gray-200">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium text-gray-900">System Health</h3>
-            <button
-              onClick={fetchSystemInfo}
-              className="text-teal-600 hover:text-teal-900"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-        <div className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="text-center p-4 bg-green-50 rounded-lg">
-              <div className="text-2xl font-bold text-green-600">✓</div>
-              <div className="text-sm text-gray-600 mt-1">API Status</div>
-              <div className="text-xs text-green-600">Healthy</div>
-            </div>
-            
-            <div className="text-center p-4 bg-blue-50 rounded-lg">
-              <div className="text-2xl font-bold text-blue-600">
-                {systemInfo.security?.rateLimitActive ? '✓' : '⚠'}
-              </div>
-              <div className="text-sm text-gray-600 mt-1">Security</div>
-              <div className="text-xs text-blue-600">Protected</div>
-            </div>
-            
-            <div className="text-center p-4 bg-purple-50 rounded-lg">
-              <div className="text-2xl font-bold text-purple-600">11</div>
-              <div className="text-sm text-gray-600 mt-1">Languages</div>
-              <div className="text-xs text-purple-600">Supported</div>
-            </div>
-            
-            <div className="text-center p-4 bg-orange-50 rounded-lg">
-              <div className="text-2xl font-bold text-orange-600">
-                {Math.floor((systemInfo.uptime || 0) / 86400)}
-              </div>
-              <div className="text-sm text-gray-600 mt-1">Days</div>
-              <div className="text-xs text-orange-600">Uptime</div>
-            </div>
-          </div>
+        <div className="flex items-start gap-3 border-t border-gray-100 bg-gray-50 px-6 py-4 text-xs text-gray-500">
+          <Info className="h-4 w-4 shrink-0 mt-0.5" />
+          <p>
+            These preferences are saved securely and only administrators can view or change them. Maintenance mode,
+            registration, session timeout, upload size, backup frequency and notification preferences are stored
+            for reference and do not yet change how the site behaves.
+          </p>
         </div>
       </div>
     </div>
