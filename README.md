@@ -87,7 +87,7 @@ npm run dev
 
 ## Data Access
 
-All data access goes through the Supabase client (`src/lib/supabase.ts`) and the domain wrappers in `src/services/` (e.g. `services/cms/`, `services/consultation/`, `services/nextech/`, `services/ringcentral/`). There is no separate REST/Express API — RLS policies on the Postgres tables enforce auth, and the `supabase/functions/` edge functions handle privileged operations (`create-user`, `delete-user`, `reset-user-password`, `update-user`, `process-email-queue`, `process-email-queue-gmail`, `run-retention-policies`).
+All data access goes through the Supabase client (`src/lib/supabase.ts`) and the domain wrappers in `src/services/` (e.g. `services/cms/`, `services/consultation/`, `services/nextech/`, `services/ringcentral/`). There is no separate REST/Express API — RLS policies on the Postgres tables enforce auth, and the `supabase/functions/` edge functions handle privileged operations (`create-user`, `delete-user`, `reset-user-password`, `update-user`, `process-email-queue`, `run-retention-policies`).
 
 ## User Roles
 

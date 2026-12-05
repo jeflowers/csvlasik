@@ -48,27 +48,9 @@ export const emailService = {
 
   async processQueue(): Promise<{ success: boolean; processed?: number; error?: string }> {
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-      const response = await fetch(
-        `${supabaseUrl}/functions/v1/process-email-queue`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${supabaseAnonKey}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to process email queue');
-      }
-
-      const result = await response.json();
-      return { success: true, processed: result.processed };
+      const { data, error } = await supabase.functions.invoke('process-email-queue');
+      if (error) throw error;
+      return { success: true, processed: data?.processed };
     } catch (error) {
       console.error('Error processing email queue:', error);
       return {

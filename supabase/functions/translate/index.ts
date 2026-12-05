@@ -7,6 +7,9 @@ const corsHeaders = {
     "Content-Type, Authorization, X-Client-Info, Apikey",
 };
 
+const MAX_TEXT_LENGTH = 5000;
+const SUPPORTED_LOCALES = ["en", "es-MX", "ko", "zh", "vi", "hy", "tl", "ja", "pt-BR", "ar", "he"];
+
 // DeepL language code mapping
 const DEEPL_LANG_MAP: Record<string, string> = {
   ja: "JA",
@@ -138,11 +141,30 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { text, targetLang, sourceLang = "en" } = await req.json();
-
-    if (!text || !targetLang) {
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
       return new Response(
-        JSON.stringify({ error: "Missing required fields: text, targetLang" }),
+        JSON.stringify({ error: "Invalid request" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { text, targetLang, sourceLang = "en" } = (body ?? {}) as {
+      text?: unknown;
+      targetLang?: unknown;
+      sourceLang?: unknown;
+    };
+
+    if (
+      typeof text !== "string" || !text.trim() || text.length > MAX_TEXT_LENGTH ||
+      typeof targetLang !== "string" ||
+      !(targetLang === "en" || targetLang in DEEPL_LANG_MAP || targetLang in GOOGLE_LANG_MAP) ||
+      typeof sourceLang !== "string" || !SUPPORTED_LOCALES.includes(sourceLang)
+    ) {
+      return new Response(
+        JSON.stringify({ error: "Invalid request" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

@@ -8,6 +8,7 @@ const corsHeaders = {
 };
 
 const YOUTUBE_BASE_URL = "https://www.googleapis.com/youtube/v3";
+const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -22,11 +23,20 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { videoId, videoIds } = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(
+        JSON.stringify({ error: "Invalid request" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
-    const ids = videoIds || (videoId ? [videoId] : null);
+    const { videoId, videoIds } = body ?? {};
+    const ids: unknown = videoIds ?? (videoId ? [videoId] : null);
 
-    if (!ids || ids.length === 0) {
+    if (!Array.isArray(ids) || ids.length === 0) {
       return new Response(
         JSON.stringify({ error: "Missing required field: videoId or videoIds" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -40,22 +50,31 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (!ids.every((id) => typeof id === "string" && VIDEO_ID_RE.test(id))) {
+      return new Response(
+        JSON.stringify({ error: "Invalid video ID" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const apiKey = Deno.env.get("YOUTUBE_API_KEY");
     if (!apiKey) {
+      console.error("YOUTUBE_API_KEY is not configured");
       return new Response(
-        JSON.stringify({ error: "YouTube API key not configured" }),
+        JSON.stringify({ error: "Video service unavailable" }),
         { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const url = `${YOUTUBE_BASE_URL}/videos?id=${ids.join(",")}&key=${apiKey}&part=snippet`;
+    const params = new URLSearchParams({ id: ids.join(","), key: apiKey, part: "snippet" });
+    const url = `${YOUTUBE_BASE_URL}/videos?${params}`;
     const response = await fetch(url);
 
     if (!response.ok) {
       const body = await response.text().catch(() => "");
       console.error(`YouTube API error ${response.status}: ${body}`);
       return new Response(
-        JSON.stringify({ error: "YouTube API request failed", status: response.status }),
+        JSON.stringify({ error: "Video lookup failed" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

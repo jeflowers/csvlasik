@@ -1,9 +1,9 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.58.0';
+import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2.58.0';
 import { SMTPClient } from 'npm:emailjs@4.0.3';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
 };
 
@@ -20,6 +20,29 @@ interface EmailQueueItem {
   max_attempts: number;
 }
 
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+// Allows the scheduler (service role key) or a signed-in admin.
+async function authorize(req: Request, supabase: SupabaseClient, serviceKey: string): Promise<Response | null> {
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+  if (!token) return json({ success: false, error: 'Unauthorized' }, 401);
+  if (token === serviceKey) return null;
+
+  const { data: { user }, error } = await supabase.auth.getUser(token);
+  if (error || !user) return json({ success: false, error: 'Unauthorized' }, 401);
+
+  const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).maybeSingle();
+  if (!profile || !['admin', 'super_admin'].includes(profile.role)) {
+    return json({ success: false, error: 'Forbidden' }, 403);
+  }
+  return null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -28,35 +51,38 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const denied = await authorize(req, supabase, supabaseKey);
+    if (denied) return denied;
 
     const gmailUser = Deno.env.get('GMAIL_SMTP_USER');
     const gmailPassword = Deno.env.get('GMAIL_SMTP_PASSWORD');
 
     if (!gmailUser || !gmailPassword) {
-      throw new Error('GMAIL_SMTP_USER and GMAIL_SMTP_PASSWORD environment variables must be set');
+      console.error('Email sending is not configured: SMTP credentials missing');
+      return json({ success: false, error: 'Email service unavailable' }, 503);
     }
 
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const { data: emails, error: fetchError } = await supabase
+    const { data: fetched, error: fetchError } = await supabase
       .from('email_queue')
       .select('*')
       .eq('status', 'pending')
       .lte('scheduled_for', new Date().toISOString())
-      .lt('attempts', supabase.rpc('max_attempts'))
       .order('created_at', { ascending: true })
-      .limit(10);
+      .limit(25);
 
     if (fetchError) {
       console.error('Error fetching emails:', fetchError);
-      throw fetchError;
+      return json({ success: false, error: 'Could not read email queue' }, 500);
     }
 
-    if (!emails || emails.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: 'No emails to process', processed: 0 }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const emails = ((fetched ?? []) as EmailQueueItem[])
+      .filter((email) => email.attempts < email.max_attempts)
+      .slice(0, 10);
+
+    if (emails.length === 0) {
+      return json({ success: true, message: 'No emails to process', processed: 0 });
     }
 
     const client = new SMTPClient({
@@ -69,7 +95,7 @@ Deno.serve(async (req: Request) => {
 
     const results = [];
 
-    for (const email of emails as EmailQueueItem[]) {
+    for (const email of emails) {
       try {
         await supabase
           .from('email_queue')
@@ -89,15 +115,13 @@ Deno.serve(async (req: Request) => {
 
         await supabase
           .from('email_queue')
-          .update({
-            status: 'sent',
-            sent_at: new Date().toISOString(),
-          })
+          .update({ status: 'sent', sent_at: new Date().toISOString() })
           .eq('id', email.id);
 
         results.push({ id: email.id, status: 'sent' });
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        console.error(`Failed to send email ${email.id}:`, errorMessage);
 
         const newAttempts = email.attempts + 1;
         const isFailed = newAttempts >= email.max_attempts;
@@ -111,26 +135,13 @@ Deno.serve(async (req: Request) => {
           })
           .eq('id', email.id);
 
-        results.push({ id: email.id, status: 'error', error: errorMessage });
+        results.push({ id: email.id, status: 'error', error: 'send_failed' });
       }
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        processed: results.length,
-        results,
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return json({ success: true, processed: results.length, results });
   } catch (error) {
     console.error('Error processing email queue:', error);
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-      }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return json({ success: false, error: 'Internal server error' }, 500);
   }
 });
