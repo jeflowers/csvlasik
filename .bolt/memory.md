@@ -21,33 +21,31 @@
 - Two main privacy policy page variants (both language-aware): the detailed DB-backed page (with version history) and a shorter page. Version numbers and emails intentionally remain untranslated.
 - Hebrew privacy policy verified key-for-key parity with Arabic (14 sections, contents list, localized dates, labels, notice, contacts).
 - One orphaned third privacy page (nothing links to it) still English and untranslated.
-- Timezone handling: policy dates (effective date, "last updated", version history) previously rendered a day early for US timezones; fixed.
+- Timezone handling: policy dates previously rendered a day early for US timezones; fixed.
 
 ## Decisions, constraints & rationale
 
 - Version history reads from an existing DB table with a "change summary" field; no schema changes needed.
 - Version 1.0 is the only version; only 1.0 has translated change summaries in all 11 languages — each future version needs its own translated summary or falls back to English.
-- Policy wording and policy sections tables in Supabase DB are empty — translation files are the sole source of policy text in all languages. If wording is ever added to the DB, Arabic and Hebrew must be added too, or those pages fall back to English.
+- Policy wording/sections tables in Supabase DB are empty — translation files are the sole source of policy text; if wording is added to the DB, Arabic and Hebrew must be added too or those pages fall back to English.
 - DB stores policy metadata: version "1.0", effective 17 November 2025 (localized display), change summaries, plus acknowledgment records.
-- **DB permission tightening (applied in two rounds, not yet published/deployed):**
-  - Round 1: signed-in non-admin patients can read policy text/sections/version history and insert their own acknowledgments; anonymous visitor acknowledgment reads scoped to own visitor ID/account; admins retain full read access.
-  - Round 2 (underlying access settings on all four privacy tables): policy text tables are read-only for everyone except the database owner; acknowledgments are insert + read-own only, admins read-all; all edit/delete permissions and the broad "admin can do anything" rules on these tables were removed.
-  - Trade-off accepted: admins can no longer edit policy text or delete acknowledgments via the app — such changes must be made directly in the database dashboard (no app screen existed anyway).
-  - Older acknowledgment records saved without a visitor ID are visible to admins only.
-- **Known weak spot (flagged, unresolved):** the DB does not validate that an inserted acknowledgment's visitor ID belongs to the saving person; a record could be filed under another visitor's ID. Adding that check was offered as a next step.
-- A saved permissions report could not be opened; permissions were verified directly against the live database.
+- **DB permission tightening (applied in two rounds, not yet published/deployed):** signed-in non-admin patients can read policy text/sections/version history and insert their own acknowledgments; anonymous acknowledgment reads scoped to own visitor ID/account; policy text tables read-only except DB owner; acknowledgments insert + read-own only, admins read-all; edit/delete permissions and broad admin rules removed. Trade-off: admins must edit policy text / delete acknowledgments directly in the DB dashboard.
+- Older acknowledgment records without a visitor ID are visible to admins only.
+- **Known weak spot (flagged, unresolved):** DB doesn't validate that an inserted acknowledgment's visitor ID belongs to the saving person; fix was offered as a next step.
+- **Admin accounts (verified, unchanged):** three admin logins exist — admin@csvlasik.com (super admin), jeflowers@gmail.com (super admin), admin2@csvlasik.com (view-only). No @atelierlasik.com login exists yet.
+- **Super admin identity:** user states the Google Workspace super admin is aladmin@atelierlasik.com. Google Workspace admin rights do not grant site admin access. Pending user decisions before any change: (1) create new login vs. migrate admin@csvlasik.com; (2) fate of old logins; (3) whether login placeholder/Settings example text should show aladmin@; (4) whether outgoing email sender should be aladmin@ (requires Google app password). Settings screen is display-only (doesn't save); outgoing email currently uses a stored Gmail sign-in whose address isn't visible; no emails sent/queued yet.
 
 ## Open questions & assumptions
 
+- Pending admin-setup decisions (options 1–4 above) awaiting user answers.
 - Is the public website domain changing along with the email domain?
-- Which email does the real administrator log in with?
 - Are legacy ClearSight addresses still live in admin content or Supabase email templates?
 - Should the internal repo name (still "csvlasik") be renamed?
 - Should the unused orphaned English privacy page be removed or translated?
 - Should machine-translated legal text (Arabic, Hebrew) be reviewed by a native speaker before being treated as legally authoritative?
 
 ### Outstanding technical debt (unresolved)
-- DB permission changes and F1–F8 must be deployed to the database service to take effect; nothing deployed yet.
+- DB permission changes must be deployed to the database service to take effect; nothing deployed yet.
 - Visitor-ID ownership validation on acknowledgment inserts still missing.
 - Scheduled job for the email sender not yet set up.
 - Translation and video-lookup endpoints remain public with input limits but no rate limiting.
